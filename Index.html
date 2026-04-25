@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumaversa — Directorio de IA Generativa</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f4f4f8;min-height:100vh;padding:24px 16px}
+  .wrapper{max-width:980px;margin:0 auto;border-radius:16px;overflow:hidden;box-shadow:0 4px 32px rgba(123,111,212,.18)}
+  .header{background:linear-gradient(135deg,#7B6FD4,#3DDBA0);color:#fff;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .header-title{font-size:18px;font-weight:600;letter-spacing:.4px}
+  .header-brand{font-size:12px;opacity:.9;text-align:right;line-height:1.5;font-weight:600;letter-spacing:.5px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px;background:#f9f9fc;border-bottom:1px solid #e8e8f0}
+  .filter-btn{padding:7px 16px;border:1px solid #d0d0e0;border-radius:20px;background:#fff;color:#555;cursor:pointer;font-size:13px;transition:all .2s;font-family:inherit}
+  .filter-btn:hover{border-color:#7B6FD4;color:#7B6FD4}
+  .filter-btn.active{background:linear-gradient(135deg,#7B6FD4,#3DDBA0);color:#fff;border-color:transparent}
+  .count{font-size:12px;color:#888;padding:8px 20px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:14px;padding:18px 20px;background:#f4f4f8}
+  .card{background:#fff;border:1px solid #e8e8f0;border-radius:14px;padding:16px;cursor:pointer;transition:border-color .2s,box-shadow .2s;display:flex;flex-direction:column;gap:9px}
+  .card:hover{border-color:#7B6FD4;box-shadow:0 2px 12px rgba(123,111,212,.12)}
+  .card.selected{border:2px solid #7B6FD4;box-shadow:0 2px 16px rgba(123,111,212,.2)}
+  .card-top{display:flex;align-items:center;gap:11px}
+  .logo-box{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#f8f8fc;border:1px solid #eee;overflow:hidden;font-size:13px;font-weight:700;color:#7B6FD4}
+  .logo-box img{width:32px;height:32px;object-fit:contain;display:block}
+  .card-name{font-size:15px;font-weight:600;color:#1a1a2e}
+  .card-cat{font-size:11px;color:#fff;padding:2px 9px;border-radius:10px;display:inline-block;margin-top:3px;font-weight:500}
+  .card-benefit{font-size:12px;color:#666;line-height:1.55;flex:1}
+  .card-link{font-size:12px;color:#7B6FD4;text-decoration:none;margin-top:4px;font-weight:500}
+  .card-link:hover{color:#3DDBA0;text-decoration:underline}
+  .compare-bar{background:#fff;border-top:1px solid #e8e8f0;padding:14px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .compare-chips{display:flex;gap:8px;flex:1;flex-wrap:wrap;align-items:center}
+  .chip{background:#f4f4f8;border:1px solid #e0e0f0;border-radius:20px;padding:5px 12px;font-size:13px;color:#333;display:flex;align-items:center;gap:6px}
+  .chip-x{cursor:pointer;color:#aaa;font-size:14px}
+  .chip-x:hover{color:#7B6FD4}
+  .compare-btn{padding:9px 22px;background:linear-gradient(135deg,#7B6FD4,#3DDBA0);color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit}
+  .compare-btn:disabled{opacity:.4;cursor:default}
+  .empty-msg{color:#aaa;font-size:13px}
+  .footer{background:linear-gradient(135deg,#7B6FD4,#3DDBA0);padding:16px 28px;text-align:center;color:#fff;font-size:14px;font-weight:600;letter-spacing:2px}
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto}
+  .modal-overlay.open{display:flex}
+  .modal{background:#fff;border-radius:16px;max-width:900px;width:100%;padding:28px;margin:auto}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px}
+  .modal-title{font-size:17px;font-weight:600;color:#1a1a2e}
+  .modal-close{background:none;border:none;font-size:24px;cursor:pointer;color:#aaa}
+  .modal-close:hover{color:#7B6FD4}
+  .cmp-grid{display:grid;gap:14px}
+  .cmp-card{border:1px solid #e8e8f0;border-radius:12px;padding:18px}
+  .cmp-name{font-size:15px;font-weight:600;color:#1a1a2e;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+  .cmp-logo-box{width:32px;height:32px;border-radius:6px;background:#f8f8fc;border:1px solid #eee;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:11px;font-weight:700;color:#7B6FD4;flex-shrink:0}
+  .cmp-logo-box img{width:24px;height:24px;object-fit:contain}
+  .cmp-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f0f8;font-size:13px;gap:12px}
+  .cmp-row:last-child{border-bottom:none}
+  .cmp-label{color:#999;min-width:110px;font-size:12px;flex-shrink:0}
+  .cmp-val{color:#333;text-align:right;line-height:1.5;font-size:13px}
+  .bar-wrap{margin:5px 0}
+  .bar-label{font-size:11px;color:#aaa;margin-bottom:3px}
+  .bar-bg{background:#f0f0f8;border-radius:4px;height:6px;overflow:hidden}
+  .bar-fill{height:6px;border-radius:4px;background:linear-gradient(90deg,#7B6FD4,#3DDBA0)}
+  @media(max-width:600px){
+    .header{flex-direction:column;text-align:center}
+    .grid{grid-template-columns:1fr 1fr}
+    .compare-bar{flex-direction:column;align-items:stretch}
+    .compare-btn{width:100%;text-align:center}
+  }
+  @media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div class="header-title">Aplicaciones de Inteligencia Artificial Generativa</div>
+    <div class="header-brand">LUMAVERSA<br>Consultora de Innovación</div>
+  </div>
+  <div class="controls">
+    <button class="filter-btn active" onclick="filterCat('all',this)">Todas</button>
+    <button class="filter-btn" onclick="filterCat('chat',this)">Chat / Asistentes</button>
+    <button class="filter-btn" onclick="filterCat('search',this)">Búsqueda</button>
+    <button class="filter-btn" onclick="filterCat('imagen',this)">Imagen</button>
+    <button class="filter-btn" onclick="filterCat('video',this)">Video</button>
+    <button class="filter-btn" onclick="filterCat('productividad',this)">Productividad</button>
+    <button class="filter-btn" onclick="filterCat('audio',this)">Audio / Voz</button>
+    <button class="filter-btn" onclick="filterCat('codigo',this)">Código</button>
+    <button class="filter-btn" onclick="filterCat('automatizacion',this)">Automatización</button>
+    <button class="filter-btn" onclick="filterCat('reuniones',this)">Reuniones</button>
+  </div>
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"></div>
+  <div class="compare-bar">
+    <div class="compare-chips" id="chips"><span class="empty-msg">Selecciona hasta 4 herramientas para comparar</span></div>
+    <button class="compare-btn" id="cmpBtn" onclick="openCompare()" disabled>Comparar seleccionadas</button>
+  </div>
+  <div class="footer">Impulsando el futuro con IA</div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Comparación</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const catColors={chat:'#7B6FD4',search:'#20b8cd',imagen:'#ff6b35',video:'#9b30ff',productividad:'#6c47ff',audio:'#0057ff',codigo:'#0078d4',automatizacion:'#ff4a00',reuniones:'#2196f3'};
+const catLabels={chat:'Chat / Asistente',search:'Búsqueda',imagen:'Imagen',video:'Video',productividad:'Productividad',audio:'Audio / Voz',codigo:'Código',automatizacion:'Automatización',reuniones:'Reuniones'};
+const scoreLabels=['Calidad / Rendimiento','Facilidad de uso','Integración empresarial','Seguridad / Confiabilidad'];
+
+// Google S2 favicon service: https://www.google.com/s2/favicons?domain=X&sz=64
+function fav(domain){
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+}
+
+const tools=[
+  {id:'chatgpt',    name:'ChatGPT',          cat:'chat',          domain:'chat.openai.com',      url:'https://chat.openai.com',           precio:'Gratis / Plus $20/mes / Team $30/mes',          facilidad:'⭐⭐⭐⭐⭐', uso:'Redacción, soporte, análisis, código',             integraciones:'Zapier, Slack, Microsoft, API robusta',           scores:[90,95,85,75], benefit:'Asistente conversacional versátil. Ideal para redacción, análisis, código y soporte empresarial general.'},
+  {id:'claude',     name:'Claude',           cat:'chat',          domain:'claude.ai',            url:'https://claude.ai',                 precio:'Gratis / Pro $20/mes / Team $25/mes',           facilidad:'⭐⭐⭐⭐⭐', uso:'Documentos largos, análisis ético, razonamiento',  integraciones:'API, Slack, Zapier',                               scores:[92,95,80,90], benefit:'Excelente en razonamiento profundo, análisis de documentos largos y respuestas seguras y éticas.'},
+  {id:'gemini',     name:'Google Gemini',    cat:'chat',          domain:'gemini.google.com',    url:'https://gemini.google.com',         precio:'Gratis / Advanced $20/mes',                     facilidad:'⭐⭐⭐⭐⭐', uso:'Workspace, multimodal, búsqueda avanzada',         integraciones:'Google Workspace, Drive, Gmail, Docs',             scores:[88,90,95,80], benefit:'Integrado con Google Workspace. Potente en análisis multimodal y búsqueda.'},
+  {id:'deepseek',   name:'DeepSeek',         cat:'chat',          domain:'chat.deepseek.com',    url:'https://chat.deepseek.com',         precio:'Gratuito / API desde $0.14 por M tokens',       facilidad:'⭐⭐⭐⭐',   uso:'Programación, matemáticas, razonamiento',          integraciones:'API open source, integración manual',              scores:[90,85,40,70], benefit:'Modelo open source comparable a GPT-4. Gratuito, destaca en razonamiento matemático y programación.'},
+  {id:'grok',       name:'Grok',             cat:'chat',          domain:'x.ai',                 url:'https://grok.x.ai',                 precio:'Incluido en X Premium+ (~$16/mes)',              facilidad:'⭐⭐⭐⭐',   uso:'Noticias en tiempo real, análisis social',         integraciones:'Twitter/X, API limitada',                          scores:[80,85,30,65], benefit:'IA de xAI con acceso en tiempo real a tendencias de Twitter/X. Tono directo.'},
+  {id:'metaai',     name:'Meta AI',          cat:'chat',          domain:'ai.meta.com',          url:'https://ai.meta.com',               precio:'Gratuito',                                      facilidad:'⭐⭐⭐⭐⭐', uso:'Consultas rápidas, redes sociales',                integraciones:'WhatsApp, Instagram, Facebook, Messenger',         scores:[78,92,70,72], benefit:'IA de Meta integrada en WhatsApp, Instagram y Facebook. Acceso masivo y multimodal.'},
+  {id:'perplexity', name:'Perplexity',       cat:'search',        domain:'perplexity.ai',        url:'https://www.perplexity.ai',         precio:'Gratis / Pro $20/mes',                          facilidad:'⭐⭐⭐⭐⭐', uso:'Investigación, verificación de datos',             integraciones:'API, búsqueda web en tiempo real',                 scores:[85,92,60,82], benefit:'Motor de búsqueda con IA que cita fuentes. Ideal para investigación rápida.'},
+  {id:'consensus',  name:'Consensus',        cat:'search',        domain:'consensus.app',        url:'https://consensus.app',             precio:'Gratis / Premium $9.99/mes',                    facilidad:'⭐⭐⭐⭐',   uso:'Research científico, papers académicos',           integraciones:'Exportación a Zotero, referencias',                scores:[88,80,45,90], benefit:'Búsqueda de papers científicos con IA. Resume evidencia académica al instante.'},
+  {id:'midjourney', name:'Midjourney',       cat:'imagen',        domain:'midjourney.com',       url:'https://www.midjourney.com',        precio:'Basic $10/mes / Standard $30/mes',              facilidad:'⭐⭐⭐⭐',   uso:'Diseño creativo, concept art, publicidad',         integraciones:'Discord, API limitada',                            scores:[95,78,40,70], benefit:'Generación de imágenes artísticas de alta calidad. Referente en diseño creativo.'},
+  {id:'ideogram',   name:'Ideogram',         cat:'imagen',        domain:'ideogram.ai',          url:'https://ideogram.ai',               precio:'Gratis / Basic $8/mes / Plus $20/mes',          facilidad:'⭐⭐⭐⭐⭐', uso:'Logos, carteles, imágenes con texto',              integraciones:'API disponible',                                   scores:[95,90,40,70], benefit:'Generación de imágenes con texto legible integrado. Excelente para logos y materiales de marca.'},
+  {id:'firefly',    name:'Adobe Firefly',    cat:'imagen',        domain:'firefly.adobe.com',    url:'https://firefly.adobe.com',         precio:'Incluido en Creative Cloud (~$60/mes)',          facilidad:'⭐⭐⭐⭐',   uso:'Branding, campañas, edición profesional',          integraciones:'Photoshop, Illustrator, Premiere, Express',        scores:[82,88,98,100],benefit:'IA generativa de Adobe integrada en Creative Cloud. 100% segura para uso comercial.'},
+  {id:'dalle',      name:'DALL·E 3',         cat:'imagen',        domain:'openai.com',           url:'https://openai.com/dall-e-3',       precio:'Incluido en ChatGPT Plus ($20/mes)',             facilidad:'⭐⭐⭐⭐⭐', uso:'Imágenes descriptivas, ilustraciones',             integraciones:'OpenAI API, ChatGPT, Microsoft Copilot',           scores:[88,92,75,78], benefit:'Generación de imágenes de OpenAI integrada en ChatGPT. Muy precisa con instrucciones detalladas.'},
+  {id:'stable',     name:'Stable Diffusion', cat:'imagen',        domain:'stability.ai',         url:'https://stability.ai',              precio:'Gratis (open source) / API desde $0.002/imagen',facilidad:'⭐⭐⭐',     uso:'Generación local, personalización avanzada',       integraciones:'Auto-hospedable, plugins Photoshop',               scores:[85,60,55,72], benefit:'Modelo open source instalable localmente. Control total sobre la generación sin costos.'},
+  {id:'misterhorse',name:'Mister Horse',     cat:'imagen',        domain:'misterhorse.com',      url:'https://misterhorse.com',           precio:'One-time ~$299 / Suscripción $19/mes',          facilidad:'⭐⭐⭐⭐',   uso:'Motion graphics, After Effects',                  integraciones:'After Effects, Premiere',                          scores:[80,82,65,70], benefit:'Templates profesionales para After Effects. Agiliza la producción de motion graphics.'},
+  {id:'kling',      name:'Kling AI',         cat:'video',         domain:'klingai.com',          url:'https://klingai.com',               precio:'Gratis limitado / Pro $8/mes',                  facilidad:'⭐⭐⭐⭐',   uso:'Video realista, publicidad, cine',                 integraciones:'API en desarrollo',                                scores:[92,80,35,68], benefit:'Generación de video realista con control avanzado de movimiento de cámara.'},
+  {id:'veo3',       name:'Veo 3',            cat:'video',         domain:'deepmind.google',      url:'https://deepmind.google/technologies/veo/', precio:'Acceso limitado via Google DeepMind', facilidad:'⭐⭐⭐',   uso:'Video cinematográfico de alta calidad',            integraciones:'Google Cloud, API en beta',                        scores:[95,70,60,75], benefit:'Generación de video de alta calidad de Google DeepMind. Hasta 1080p.'},
+  {id:'runway',     name:'Runway ML',        cat:'video',         domain:'runwayml.com',         url:'https://runwayml.com',              precio:'Standard $15/mes / Pro $35/mes',                facilidad:'⭐⭐⭐⭐',   uso:'Edición video profesional, post-producción',       integraciones:'Premiere, Final Cut, API',                         scores:[92,82,70,80], benefit:'Referente en edición y generación de video con IA. Usado en producciones cinematográficas.'},
+  {id:'pika',       name:'Pika Labs',        cat:'video',         domain:'pika.art',             url:'https://pika.art',                  precio:'Gratis / Basic $8/mes / Standard $28/mes',      facilidad:'⭐⭐⭐⭐⭐', uso:'Video creativo, redes sociales',                  integraciones:'API, Discord',                                     scores:[85,88,45,72], benefit:'Generación de video creativo a partir de texto e imágenes. Interfaz sencilla.'},
+  {id:'did',        name:'D-ID',             cat:'video',         domain:'d-id.com',             url:'https://www.d-id.com',              precio:'Gratis / Lite $6/mes / Pro $30/mes',             facilidad:'⭐⭐⭐⭐',   uso:'E-learning, comunicación corporativa',             integraciones:'API, LMS, Zapier',                                 scores:[85,85,72,78], benefit:'Crea avatares y videos con personas virtuales que hablan. Ideal para e-learning.'},
+  {id:'heygen',     name:'HeyGen',           cat:'video',         domain:'heygen.com',           url:'https://www.heygen.com',            precio:'Gratis / Creator $24/mes / Business $72/mes',   facilidad:'⭐⭐⭐⭐⭐', uso:'Videos corporativos, traducción automática',       integraciones:'API, Zapier, HubSpot',                             scores:[88,90,78,82], benefit:'Genera videos con presentadores IA en minutos. Soporta clonación de voz y traducción.'},
+  {id:'fliki',      name:'Fliki',            cat:'video',         domain:'fliki.ai',             url:'https://fliki.ai',                  precio:'Gratis / Standard $21/mes / Premium $66/mes',   facilidad:'⭐⭐⭐⭐⭐', uso:'Videos narrados, contenido educativo',             integraciones:'API, RSS, integraciones web',                      scores:[82,88,60,75], benefit:'Convierte texto en videos narrados con voz IA. Incluye banco de imágenes y subtítulos.'},
+  {id:'notebooklm', name:'NotebookLM',       cat:'productividad', domain:'notebooklm.google.com',url:'https://notebooklm.google.com',     precio:'Gratuito (Google)',                              facilidad:'⭐⭐⭐⭐⭐', uso:'Análisis de documentos, investigación',            integraciones:'Google Drive, Docs, Meet',                         scores:[88,90,80,85], benefit:'Analiza y sintetiza tus propios documentos. Perfecto para investigación corporativa.'},
+  {id:'gamma',      name:'Gamma',            cat:'productividad', domain:'gamma.app',            url:'https://gamma.app',                 precio:'Gratis / Plus $10/mes / Pro $20/mes',            facilidad:'⭐⭐⭐⭐⭐', uso:'Presentaciones, documentos, páginas web',          integraciones:'Google Drive, Notion, Slack, exporta PPT/PDF',     scores:[85,92,72,80], benefit:'Crea presentaciones y documentos con IA en segundos. Sin necesidad de diseño.'},
+  {id:'napkin',     name:'Napkin',           cat:'productividad', domain:'napkin.ai',            url:'https://www.napkin.ai',             precio:'Gratis / Pro $12/mes',                          facilidad:'⭐⭐⭐⭐⭐', uso:'Infografías, diagramas, visualización',            integraciones:'Exporta PNG/SVG/PDF',                              scores:[88,90,50,75], benefit:'Convierte texto en diagramas e infografías visuales automáticamente.'},
+  {id:'mindmap',    name:'MindMap AI',       cat:'productividad', domain:'mindmapai.app',        url:'https://mindmapai.app',             precio:'Gratis / Pro $9.99/mes',                        facilidad:'⭐⭐⭐⭐⭐', uso:'Planificación, lluvia de ideas',                  integraciones:'Exporta PDF/PNG',                                  scores:[82,88,45,72], benefit:'Genera mapas mentales automáticamente desde texto o ideas. Ideal para planificación.'},
+  {id:'notion',     name:'Notion AI',        cat:'productividad', domain:'notion.so',            url:'https://www.notion.so/product/ai',  precio:'Gratis / Plus $10/mes / Business $18/mes',      facilidad:'⭐⭐⭐⭐',   uso:'Gestión del conocimiento, documentos internos',    integraciones:'Slack, Google Drive, Zapier, API',                 scores:[85,85,80,85], benefit:'IA integrada en Notion para redactar, resumir y organizar información.'},
+  {id:'nanobanana', name:'Nano Banana',      cat:'productividad', domain:'nanobanana.ai',        url:'https://nanobanana.ai',             precio:'Gratis / Pro desde $9/mes',                     facilidad:'⭐⭐⭐⭐',   uso:'Automatización de tareas, productividad',          integraciones:'API, integraciones web',                           scores:[75,80,50,65], benefit:'Herramienta de productividad con IA para automatizar flujos de trabajo.'},
+  {id:'turboscribe',name:'TurboScribe',      cat:'audio',         domain:'turboscribe.ai',       url:'https://turboscribe.ai',            precio:'Gratis (10 min) / Unlimited $8/mes',            facilidad:'⭐⭐⭐⭐⭐', uso:'Transcripción de reuniones, entrevistas, podcasts',integraciones:'Exporta TXT/SRT/DOCX/PDF',                         scores:[88,92,55,80], benefit:'Transcripción de audio/video con IA. Soporta múltiples idiomas.'},
+  {id:'whisper',    name:'WhisperAI',        cat:'audio',         domain:'openai.com',           url:'https://openai.com/research/whisper',precio:'Gratis (open source) / API $0.006/min',         facilidad:'⭐⭐⭐',     uso:'Transcripción multilingüe, subtítulos',            integraciones:'API OpenAI, auto-hospedable',                      scores:[90,65,60,75], benefit:'Motor de reconocimiento de voz de OpenAI. Alta precisión en transcripción multilingüe.'},
+  {id:'copilot',    name:'Copilot',          cat:'codigo',        domain:'copilot.microsoft.com',url:'https://copilot.microsoft.com',     precio:'Incluido en Microsoft 365 Business (~$30/mes)', facilidad:'⭐⭐⭐⭐⭐', uso:'Office, Teams, Outlook, Excel, Word',              integraciones:'Todo el ecosistema Microsoft 365',                 scores:[85,90,98,85], benefit:'Asistente de Microsoft integrado en Office 365. Automatiza tareas en toda la suite.'},
+  {id:'lovable',    name:'Lovable',          cat:'codigo',        domain:'lovable.dev',          url:'https://lovable.dev',               precio:'Gratis / Starter $20/mes / Launch $50/mes',     facilidad:'⭐⭐⭐⭐⭐', uso:'Apps web, prototipos, MVPs',                       integraciones:'GitHub, Supabase, Stripe, API',                    scores:[88,90,65,78], benefit:'Crea aplicaciones web completas con IA solo describiendo lo que quieres.'},
+  {id:'aistudio',   name:'Google AI Studio', cat:'codigo',        domain:'aistudio.google.com',  url:'https://aistudio.google.com',       precio:'Gratis (con cuota) / API de pago por uso',      facilidad:'⭐⭐⭐⭐',   uso:'Desarrollo con Gemini, experimentación',           integraciones:'Google Cloud, Firebase, APIs de Google',           scores:[90,80,85,80], benefit:'Plataforma para desarrolladores con acceso directo a modelos Gemini y API avanzada.'},
+  {id:'cursor',     name:'Cursor',           cat:'codigo',        domain:'cursor.com',           url:'https://www.cursor.com',            precio:'Gratis / Pro $20/mes / Business $40/mes',       facilidad:'⭐⭐⭐⭐',   uso:'Desarrollo de software, refactorización',          integraciones:'GitHub, VS Code extensions, terminal',             scores:[92,85,70,82], benefit:'Editor de código con IA integrada. Completa, refactoriza y explica código en tiempo real.'},
+  {id:'bolt',       name:'Bolt.new',         cat:'codigo',        domain:'bolt.new',             url:'https://bolt.new',                  precio:'Gratis / Pro $20/mes',                          facilidad:'⭐⭐⭐⭐⭐', uso:'Apps web desde el navegador, prototipos',          integraciones:'GitHub, Netlify, Supabase',                        scores:[88,90,60,75], benefit:'Crea aplicaciones web desde el navegador con IA. Sin instalación, preview en tiempo real.'},
+  {id:'zapier',     name:'Zapier',           cat:'automatizacion',domain:'zapier.com',           url:'https://zapier.com',                precio:'Gratis / Starter $20/mes / Professional $49/mes',facilidad:'⭐⭐⭐⭐⭐',uso:'Automatización entre apps, workflows sin código',   integraciones:'+7000 apps: Gmail, Slack, HubSpot, Salesforce',    scores:[85,92,98,85], benefit:'Conecta más de 7000 aplicaciones sin código. Automatiza tareas entre plataformas.'},
+  {id:'make',       name:'Make',             cat:'automatizacion',domain:'make.com',             url:'https://www.make.com',              precio:'Gratis / Core $9/mes / Pro $16/mes',             facilidad:'⭐⭐⭐⭐',   uso:'Flujos complejos, automatización visual',          integraciones:'+1500 apps, API REST, webhooks',                   scores:[88,82,90,82], benefit:'Automatización visual avanzada con flujos tipo diagrama. Más flexible que Zapier.'},
+  {id:'n8n',        name:'n8n',              cat:'automatizacion',domain:'n8n.io',               url:'https://n8n.io',                    precio:'Gratis (self-hosted) / Cloud desde $20/mes',     facilidad:'⭐⭐⭐',     uso:'Automatización técnica, datos sensibles',          integraciones:'Auto-hospedable, API, +400 conectores',            scores:[85,65,80,90], benefit:'Plataforma open source y auto-hospedable. Control total de datos.'},
+  {id:'relevance',  name:'Relevance AI',     cat:'automatizacion',domain:'relevanceai.com',      url:'https://relevanceai.com',           precio:'Gratis / Team $19/mes / Business $199/mes',      facilidad:'⭐⭐⭐⭐',   uso:'Agentes IA, ventas, soporte automático',           integraciones:'OpenAI, HubSpot, Salesforce, API',                 scores:[88,82,78,80], benefit:'Crea agentes de IA sin código para automatizar ventas, soporte y operaciones.'},
+  {id:'lindy',      name:'Lindy AI',         cat:'automatizacion',domain:'lindy.ai',             url:'https://www.lindy.ai',              precio:'Gratis / Pro $49/mes',                          facilidad:'⭐⭐⭐⭐',   uso:'Email, calendario, CRM autónomo',                 integraciones:'Gmail, Google Calendar, HubSpot, Slack',           scores:[85,85,80,82], benefit:'Agentes IA que gestionan email, calendario y CRM de forma autónoma.'},
+  {id:'otter',      name:'Otter.ai',         cat:'reuniones',     domain:'otter.ai',             url:'https://otter.ai',                  precio:'Gratis / Pro $10/mes / Business $20/mes',       facilidad:'⭐⭐⭐⭐⭐', uso:'Transcripción de reuniones, notas automáticas',    integraciones:'Zoom, Teams, Google Meet, Slack',                  scores:[88,90,85,85], benefit:'Transcripción y resumen automático de reuniones en tiempo real.'},
+  {id:'fireflies',  name:'Fireflies.ai',     cat:'reuniones',     domain:'fireflies.ai',         url:'https://fireflies.ai',              precio:'Gratis / Pro $10/mes / Business $19/mes',       facilidad:'⭐⭐⭐⭐⭐', uso:'Análisis de reuniones, CRM automático',            integraciones:'Zoom, Teams, Meet, HubSpot, Salesforce',           scores:[88,90,88,85], benefit:'Graba, transcribe y analiza reuniones. Genera resúmenes e identifica tareas.'},
+];
+
+let selected=[];
+let activecat='all';
+
+function filterCat(cat,btn){
+  activecat=cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function logoEl(domain,name,size=32){
+  const initials=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  return `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" width="${size}" height="${size}" style="object-fit:contain" alt="${name}" onerror="this.outerHTML='<span style=\\'font-size:${Math.round(size/2.5)}px;font-weight:700;color:#7B6FD4\\'>${initials}</span>'">`;
+}
+
+function renderGrid(){
+  const g=document.getElementById('grid');
+  const filtered=activecat==='all'?tools:tools.filter(t=>t.cat===activecat);
+  document.getElementById('count').textContent=filtered.length+' herramientas';
+  g.innerHTML=filtered.map(t=>{
+    const col=catColors[t.cat]||'#7B6FD4';
+    return`<div class="card${selected.includes(t.id)?' selected':''}" onclick="toggleSelect('${t.id}')">
+      <div class="card-top">
+        <div class="logo-box">${logoEl(t.domain,t.name,32)}</div>
+        <div>
+          <div class="card-name">${t.name}</div>
+          <span class="card-cat" style="background:${col}">${catLabels[t.cat]||t.cat}</span>
+        </div>
+      </div>
+      <div class="card-benefit">${t.benefit}</div>
+      <a class="card-link" href="${t.url}" target="_blank" onclick="event.stopPropagation()">Abrir ${t.name} →</a>
+    </div>`;
+  }).join('');
+}
+
+function toggleSelect(id){
+  if(selected.includes(id)){selected=selected.filter(x=>x!==id);}
+  else if(selected.length<4){selected.push(id);}
+  else{alert('Máximo 4 herramientas para comparar.');return;}
+  renderChips();renderGrid();
+}
+
+function renderChips(){
+  const c=document.getElementById('chips');
+  const btn=document.getElementById('cmpBtn');
+  if(!selected.length){c.innerHTML='<span class="empty-msg">Selecciona hasta 4 herramientas para comparar</span>';btn.disabled=true;return;}
+  btn.disabled=selected.length<2;
+  c.innerHTML=selected.map(id=>{
+    const t=tools.find(x=>x.id===id);
+    return`<span class="chip">${t.name}<span class="chip-x" onclick="event.stopPropagation();toggleSelect('${id}')">✕</span></span>`;
+  }).join('');
+}
+
+function openCompare(){
+  const items=selected.map(id=>tools.find(t=>t.id===id));
+  document.getElementById('modalTitle').textContent='Comparación: '+items.map(t=>t.name).join(' vs ');
+  const cols=items.length;
+  let html=`<div class="cmp-grid" style="grid-template-columns:repeat(${cols},1fr)">`;
+  items.forEach(t=>{
+    const col=catColors[t.cat]||'#7B6FD4';
+    const sc=t.scores||[75,75,75,75];
+    html+=`<div class="cmp-card" style="border-top:3px solid ${col}">
+      <div class="cmp-name"><div class="cmp-logo-box">${logoEl(t.domain,t.name,24)}</div>${t.name}</div>
+      <div class="cmp-row"><span class="cmp-label">Precio</span><span class="cmp-val">${t.precio}</span></div>
+      <div class="cmp-row"><span class="cmp-label">Facilidad</span><span class="cmp-val">${t.facilidad}</span></div>
+      <div class="cmp-row"><span class="cmp-label">Casos de uso</span><span class="cmp-val">${t.uso}</span></div>
+      <div class="cmp-row"><span class="cmp-label">Integraciones</span><span class="cmp-val">${t.integraciones}</span></div>
+      <div style="margin-top:12px">${sc.map((v,i)=>`<div class="bar-wrap"><div class="bar-label">${scoreLabels[i]}</div><div class="bar-bg"><div class="bar-fill" style="width:${v}%"></div></div></div>`).join('')}</div>
+      <div style="margin-top:14px"><a href="${t.url}" target="_blank" style="color:#7B6FD4;font-size:13px;font-weight:600;text-decoration:none">Abrir ${t.name} →</a></div>
+    </div>`;
+  });
+  html+='</div>';
+  document.getElementById('modalBody').innerHTML=html;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open')}
+function closeModalOutside(e){if(e.target===document.getElementById('modalOverlay'))closeModal()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+renderGrid();renderChips();
+</script>
+</body>
+</html>
